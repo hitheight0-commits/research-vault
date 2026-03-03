@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Research Vault</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    background: #fff;
+    color: #111;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 32px;
+    height: 52px;
+    border-bottom: 1px solid #e8e8e8;
+    flex-shrink: 0;
+  }
+
+  .logo { font-size: 15px; font-weight: 500; letter-spacing: -0.01em; }
+  .header-right { display: flex; align-items: center; gap: 10px; }
+
+  .admin-pill {
+    font-size: 11px;
+    color: #555;
+    background: #f0f0f0;
+    padding: 3px 10px;
+    border-radius: 20px;
+  }
+
+  button {
+    font-family: 'Inter', sans-serif;
+    font-size: 12px;
+    cursor: pointer;
+    border: 1px solid #ddd;
+    background: #fff;
+    color: #333;
+    padding: 5px 14px;
+    border-radius: 4px;
+    transition: background 0.15s;
+  }
+  button:hover { background: #f5f5f5; }
+  button.primary { background: #111; color: #fff; border-color: #111; }
+  button.primary:hover { background: #333; }
+  button.ghost { border-color: transparent; color: #888; }
+  button.ghost:hover { background: #f5f5f5; color: #111; }
+
+  .body { display: flex; flex: 1; overflow: hidden; }
+
+  aside {
+    width: 220px;
+    flex-shrink: 0;
+    border-right: 1px solid #e8e8e8;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .sidebar-scroll { flex: 1; overflow-y: auto; padding: 16px 0; }
+
+  .sidebar-section-label {
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #aaa;
+    padding: 0 16px;
+    margin-bottom: 6px;
+  }
+
+  .tree { list-style: none; }
+
+  .folder-header {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 16px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .folder-header:hover { background: #f7f7f7; }
+  .folder-header.selected { background: #f0f0f0; }
+
+  .caret { font-size: 9px; color: #bbb; width: 10px; text-align: center; }
+  .fold-icon { font-size: 13px; }
+  .folder-label { flex: 1; font-size: 13px; color: #222; }
+  .count-badge { font-size: 10px; color: #bbb; }
+
+  .folder-children { display: none; padding-left: 16px; }
+  .folder-children.open { display: block; }
+
+  .file-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 16px;
+    cursor: pointer;
+  }
+  .file-row:hover { background: #f7f7f7; }
+  .file-row.selected { background: #efefef; }
+  .file-dot { width: 5px; height: 5px; border-radius: 50%; background: #ccc; flex-shrink: 0; }
+  .file-row.selected .file-dot { background: #555; }
+  .file-label { flex: 1; font-size: 13px; color: #444; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .file-row.selected .file-label { color: #111; }
+  .row-del { display: none; font-size: 11px; color: #bbb; background: none; border: none; padding: 0 4px; }
+  .file-row:hover .row-del,
+  .folder-header:hover .row-del { display: block; }
+  .row-del:hover { color: #e00 !important; background: none; }
+
+  .sidebar-bottom {
+    border-top: 1px solid #e8e8e8;
+    padding: 14px 16px;
+    display: none;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .sidebar-bottom.visible { display: flex; }
+
+  .new-folder-row { display: flex; gap: 6px; }
+  .new-folder-row input {
+    flex: 1;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    padding: 5px 8px;
+    font-size: 12px;
+    font-family: 'Inter', sans-serif;
+    outline: none;
+    min-width: 0;
+  }
+  .new-folder-row input:focus { border-color: #aaa; }
+  .new-folder-row button { padding: 5px 10px; font-size: 13px; }
+
+  .upload-zone {
+    border: 1px dashed #ddd;
+    border-radius: 6px;
+    padding: 14px;
+    text-align: center;
+    cursor: pointer;
+    position: relative;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .upload-zone:hover, .upload-zone.over { background: #fafafa; border-color: #bbb; }
+  .upload-zone input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+  .upload-zone p { font-size: 11px; color: #aaa; line-height: 1.7; pointer-events: none; }
+  .upload-zone p strong { color: #666; }
+
+  .content { flex: 1; overflow: hidden; display: flex; flex-direction: column; }
+
+  .empty-state {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: #ccc;
+    gap: 8px;
+  }
+  .empty-state p { font-size: 13px; }
+
+  .viewer { flex: 1; display: none; flex-direction: column; overflow: hidden; }
+  .viewer.active { display: flex; }
+
+  .viewer-header {
+    padding: 18px 32px 16px;
+    border-bottom: 1px solid #e8e8e8;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 20px;
+    flex-shrink: 0;
+  }
+
+  .doc-name { font-size: 17px; font-weight: 500; letter-spacing: -0.01em; line-height: 1.3; }
+  .doc-name input {
+    font-family: 'Inter', sans-serif;
+    font-size: 17px;
+    font-weight: 500;
+    border: none;
+    border-bottom: 1px solid #ddd;
+    outline: none;
+    width: 100%;
+    padding: 0;
+    background: transparent;
+  }
+
+  .doc-meta { font-size: 11px; color: #aaa; margin-top: 4px; }
+  .viewer-actions { display: flex; gap: 8px; flex-shrink: 0; }
+
+  .viewer-body { flex: 1; overflow: hidden; background: #fafafa; }
+  .viewer-body iframe { width: 100%; height: 100%; border: none; display: block; }
+
+  .img-preview {
+    width: 100%; height: 100%; overflow: auto;
+    display: flex; align-items: flex-start; justify-content: center; padding: 32px;
+  }
+  .img-preview img { max-width: 100%; box-shadow: 0 2px 16px rgba(0,0,0,0.08); user-select: none; }
+
+  .generic-preview {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    height: 100%; gap: 10px; color: #aaa;
+  }
+  .generic-preview .ext { font-size: 28px; font-weight: 300; letter-spacing: 0.05em; color: #ccc; }
+  .generic-preview p { font-size: 12px; }
+
+  .overlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(0,0,0,0.2); z-index: 100;
+    align-items: center; justify-content: center;
+  }
+  .overlay.open { display: flex; }
+
+  .modal {
+    background: #fff; border-radius: 8px;
+    box-shadow: 0 8px 40px rgba(0,0,0,0.12);
+    padding: 28px; width: 320px; max-width: 90vw;
+  }
+  .modal h3 { font-size: 15px; font-weight: 500; margin-bottom: 16px; }
+  .modal label { display: block; font-size: 11px; color: #888; margin-bottom: 6px; }
+  .modal input[type=password] {
+    width: 100%; border: 1px solid #ddd; border-radius: 4px;
+    padding: 8px 10px; font-size: 14px; font-family: 'Inter', sans-serif; outline: none;
+  }
+  .modal input:focus { border-color: #aaa; }
+  .modal-btns { display: flex; gap: 8px; margin-top: 18px; }
+  .err { font-size: 11px; color: #e00; margin-top: 8px; display: none; }
+
+  .toast {
+    position: fixed; bottom: 24px; left: 50%;
+    transform: translateX(-50%) translateY(10px);
+    background: #111; color: #fff; font-size: 12px;
+    padding: 8px 18px; border-radius: 20px;
+    opacity: 0; transition: opacity 0.2s, transform 0.2s;
+    pointer-events: none; white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Research Vault</div>
+  <div class="header-right">
+    <span class="admin-pill" id="adminPill" style="display:none">Admin</span>
+    <button id="loginBtn" onclick="openModal()">Sign in</button>
+    <button id="logoutBtn" style="display:none" class="ghost" onclick="logout()">Sign out</button>
+  </div>
+</header>
+
+<div class="body">
+  <aside>
+    <div class="sidebar-scroll">
+      <div class="sidebar-section-label">Files</div>
+      <ul class="tree" id="tree"></ul>
+    </div>
+    <div class="sidebar-bottom" id="sidebarBottom">
+      <div class="new-folder-row">
+        <input type="text" id="folderInput" placeholder="New folder…" onkeydown="if(event.key==='Enter')addFolder()">
+        <button onclick="addFolder()">+</button>
+      </div>
+      <div class="upload-zone" id="uploadZone"
+        ondragover="ev(event,true)" ondragleave="ev(event,false)" ondrop="drop(event)">
+        <input type="file" multiple id="fileInput" onchange="pick(event)">
+        <p><strong>Drop files here</strong><br>or click to upload</p>
+      </div>
+    </div>
+  </aside>
+
+  <div class="content">
+    <div class="empty-state" id="emptyState">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#ccc" stroke-width="1.5">
+        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+        <polyline points="14,2 14,8 20,8"/>
+      </svg>
+      <p>Select a file to read it</p>
+    </div>
+    <div class="viewer" id="viewer">
+      <div class="viewer-header">
+        <div style="flex:1;min-width:0">
+          <div class="doc-name" id="docName"></div>
+          <div class="doc-meta" id="docMeta"></div>
+        </div>
+        <div class="viewer-actions" id="viewerActions"></div>
+      </div>
+      <div class="viewer-body" id="viewerBody"></div>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <h3>Admin access</h3>
+    <label>Password</label>
+    <input type="password" id="pwInput" placeholder="Enter password" onkeydown="if(event.key==='Enter')tryLogin()">
+    <div class="err" id="err">Incorrect password.</div>
+    <div class="modal-btns">
+      <button class="primary" onclick="tryLogin()">Unlock</button>
+      <button onclick="closeModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const PASSWORD = "research2024"; // ← change this
+
+let admin = false, folders = [], files = [], nid = 1;
+let selFolder = null, selFile = null;
+const uid = () => nid++;
+
+function openModal() {
+  document.getElementById('overlay').classList.add('open');
+  setTimeout(() => document.getElementById('pwInput').focus(), 50);
+}
+function closeModal() {
+  document.getElementById('overlay').classList.remove('open');
+  document.getElementById('err').style.display = 'none';
+  document.getElementById('pwInput').value = '';
+}
+function tryLogin() {
+  if (document.getElementById('pwInput').value === PASSWORD) {
+    admin = true; closeModal(); applyAdmin();
+  } else {
+    document.getElementById('err').style.display = 'block';
+    document.getElementById('pwInput').value = '';
+    document.getElementById('pwInput').focus();
+  }
+}
+function logout() { admin = false; applyAdmin(); }
+
+function applyAdmin() {
+  document.getElementById('loginBtn').style.display  = admin ? 'none'  : 'block';
+  document.getElementById('logoutBtn').style.display = admin ? 'block' : 'none';
+  document.getElementById('adminPill').style.display = admin ? 'inline-block' : 'none';
+  document.getElementById('sidebarBottom').classList.toggle('visible', admin);
+  renderTree();
+  if (selFile) renderViewer();
+}
+
+function addFolder() {
+  const inp = document.getElementById('folderInput');
+  const name = inp.value.trim(); if (!name) return;
+  folders.push({ id: uid(), name, parentId: null, open: true });
+  inp.value = ''; renderTree();
+}
+function toggleFolder(id) {
+  const f = folders.find(f => f.id === id);
+  if (f) { f.open = !f.open; selFolder = id; }
+  renderTree();
+}
+function delFolder(id) {
+  if (!confirm('Delete folder and its files?')) return;
+  const ids = [id]; let i = 0;
+  while (i < ids.length) { const c = ids[i++]; folders.filter(f => f.parentId === c).forEach(f => ids.push(f.id)); }
+  folders = folders.filter(f => !ids.includes(f.id));
+  files   = files.filter(f => !ids.includes(f.folderId));
+  if (ids.includes(selFolder)) selFolder = null;
+  if (selFile && !files.find(f => f.id === selFile)) { selFile = null; showEmpty(); }
+  renderTree();
+}
+
+function ev(e, over) {
+  if (!admin) return;
+  e.preventDefault();
+  document.getElementById('uploadZone').classList.toggle('over', over);
+}
+function drop(e) {
+  if (!admin) return;
+  e.preventDefault();
+  document.getElementById('uploadZone').classList.remove('over');
+  addFiles(e.dataTransfer.files);
+}
+function pick(e) { if (!admin) return; addFiles(e.target.files); e.target.value = ''; }
+
+function addFiles(list) {
+  Array.from(list).forEach(file => {
+    const r = new FileReader();
+    r.onload = e => {
+      files.push({
+        id: uid(),
+        name: file.name.replace(/\.[^.]+$/, ''),
+        fileName: file.name,
+        folderId: selFolder,
+        dataUrl: e.target.result,
+        type: file.type,
+        size: file.size,
+        date: new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
+      });
+      renderTree();
+      toast('Uploaded: ' + file.name);
+    };
+    r.readAsDataURL(file);
+  });
+}
+function delFile(id) {
+  files = files.filter(f => f.id !== id);
+  if (selFile === id) { selFile = null; showEmpty(); }
+  renderTree();
+}
+function openFile(id) { selFile = id; renderTree(); renderViewer(); }
+
+function renderTree() {
+  const tree = document.getElementById('tree');
+  tree.innerHTML = '';
+  files.filter(f => f.folderId === null).forEach(f => tree.appendChild(fileEl(f)));
+  folders.filter(f => f.parentId === null).forEach(f => tree.appendChild(folderEl(f)));
+}
+
+function folderEl(folder) {
+  const li = document.createElement('li');
+  const hdr = document.createElement('div');
+  hdr.className = 'folder-header' + (selFolder === folder.id ? ' selected' : '');
+  hdr.innerHTML = `<span class="caret">${folder.open ? '▾' : '▸'}</span><span class="fold-icon">📁</span><span class="folder-label">${esc(folder.name)}</span><span class="count-badge">${countF(folder.id) || ''}</span>`;
+  if (admin) {
+    const d = document.createElement('button');
+    d.className = 'row-del'; d.textContent = '✕';
+    d.onclick = e => { e.stopPropagation(); delFolder(folder.id); };
+    hdr.appendChild(d);
+  }
+  hdr.onclick = () => toggleFolder(folder.id);
+  li.appendChild(hdr);
+  const ul = document.createElement('ul');
+  ul.className = 'folder-children tree' + (folder.open ? ' open' : '');
+  files.filter(f => f.folderId === folder.id).forEach(f => ul.appendChild(fileEl(f)));
+  folders.filter(f => f.parentId === folder.id).forEach(f => ul.appendChild(folderEl(f)));
+  li.appendChild(ul);
+  return li;
+}
+
+function fileEl(file) {
+  const li = document.createElement('li');
+  li.className = 'file-row' + (selFile === file.id ? ' selected' : '');
+  li.innerHTML = `<span class="file-dot"></span><span class="file-label">${esc(file.name)}</span>`;
+  if (admin) {
+    const d = document.createElement('button');
+    d.className = 'row-del'; d.textContent = '✕';
+    d.onclick = e => { e.stopPropagation(); delFile(file.id); };
+    li.appendChild(d);
+  }
+  li.onclick = () => openFile(file.id);
+  return li;
+}
+
+function countF(fid) {
+  let n = files.filter(f => f.folderId === fid).length;
+  folders.filter(f => f.parentId === fid).forEach(cf => n += countF(cf.id));
+  return n;
+}
+
+function showEmpty() {
+  document.getElementById('emptyState').style.display = 'flex';
+  document.getElementById('viewer').classList.remove('active');
+}
+
+function renderViewer() {
+  const file = files.find(f => f.id === selFile); if (!file) return;
+  document.getElementById('emptyState').style.display = 'none';
+  document.getElementById('viewer').classList.add('active');
+
+  const nameEl = document.getElementById('docName');
+  nameEl.innerHTML = '';
+  if (admin) {
+    const inp = document.createElement('input');
+    inp.type = 'text'; inp.value = file.name;
+    inp.onchange = () => { file.name = inp.value.trim() || file.name; renderTree(); };
+    nameEl.appendChild(inp);
+  } else {
+    nameEl.textContent = file.name;
+  }
+
+  document.getElementById('docMeta').textContent = `${file.fileName} · ${fmt(file.size)} · ${file.date}`;
+
+  const acts = document.getElementById('viewerActions');
+  acts.innerHTML = '';
+  if (admin) {
+    const d = document.createElement('button');
+    d.className = 'ghost'; d.textContent = 'Delete'; d.style.color = '#d00';
+    d.onclick = () => { if (confirm('Delete this file?')) delFile(selFile); };
+    acts.appendChild(d);
+  }
+
+  const body = document.getElementById('viewerBody');
+  body.innerHTML = '';
+  if (file.type === 'application/pdf') {
+    const iframe = document.createElement('iframe');
+    iframe.src = file.dataUrl + '#toolbar=0&navpanes=0';
+    iframe.title = file.name;
+    body.appendChild(iframe);
+  } else if (file.type.startsWith('image/')) {
+    const wrap = document.createElement('div'); wrap.className = 'img-preview';
+    const img = document.createElement('img'); img.src = file.dataUrl;
+    img.ondragstart = e => e.preventDefault();
+    img.oncontextmenu = e => e.preventDefault();
+    wrap.appendChild(img); body.appendChild(wrap);
+  } else {
+    const div = document.createElement('div'); div.className = 'generic-preview';
+    const ext = file.fileName.split('.').pop().toUpperCase();
+    div.innerHTML = `<div class="ext">.${ext}</div><p>${file.fileName}</p><p style="color:#ccc">${fmt(file.size)}</p>`;
+    body.appendChild(div);
+  }
+}
+
+function fmt(b) { return b > 1048576 ? (b/1048576).toFixed(1)+' MB' : b > 1024 ? (b/1024).toFixed(0)+' KB' : b+' B'; }
+function esc(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// starter folders
+folders = [
+  { id: uid(), name: 'Papers', parentId: null, open: false },
+  { id: uid(), name: 'Notes',  parentId: null, open: false },
+];
+renderTree();
+</script>
+</body>
+</html>
